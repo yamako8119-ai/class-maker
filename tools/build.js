@@ -8,9 +8,9 @@ const read = (f) => fs.readFileSync(path.join(root, 'src', f), 'utf8').replace(/
 const hash = (s) => `'sha256-${createHash('sha256').update(s, 'utf8').digest('base64')}'`;
 
 const font = (name, file) => `@font-face { font-family: '${name}'; font-weight: 100 900; src: url(data:font/woff2;base64,${fs.readFileSync(path.join(root, 'src/assets', file)).toString('base64')}) format('woff2'); }\n`;
-const css = font('Pretendard', 'pretendard.woff2') + font('Icons', 'icons.woff2') + read('style.css'), engine = read('engine.js'), roster = read('roster.js'), vault = read('vault.js'), xlsx = read('xlsx.js'), xlsxRead = read('xlsx-read.js'), app = `const ICONS = ${JSON.stringify(JSON.parse(read('assets/icons.json')))};\n${read('app.js')}`;
+const css = font('Pretendard', 'pretendard.woff2') + font('Icons', 'icons.woff2') + read('style.css'), engine = read('engine.js'), roster = read('roster.js'), vault = read('vault.js'), xlsx = read('xlsx.js'), xlsxRead = read('xlsx-read.js'), demo = read('demo.js'), app = `const ICONS = ${JSON.stringify(JSON.parse(read('assets/icons.json')))};\n${read('app.js')}`;
 function page() {
-  const scripts = [engine, roster, vault, xlsx, xlsxRead, app];
+  const scripts = [engine, roster, vault, xlsx, xlsxRead, demo, app];
 for (const js of scripts) if (/<\/script|<!--/i.test(js)) throw new Error('스크립트 안에 HTML 태그로 읽힐 글자가 있습니다.');
 // 허용하는 것은 이 파일 안의 스크립트·스타일과 계산용 Worker뿐이다
 const csp = [

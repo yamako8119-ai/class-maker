@@ -3,7 +3,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-99bWlLCgiIY861D+UAAo7khT/y+zWFadHtzt+98f7Is=' 'sha256-etW4yqWlq2rQT1yeI/dCJpPVNf+5lczL1Rgjf23yrY0=' 'sha256-MYZjz2EqoH5y+TYky0rZ8ulWqYzk0MAyFq6kjh/Af+8=' 'sha256-Jiqu+fvyT6TKWpmc2eDi89E/6GS/KUkcnzlR5Xneg/U=' 'sha256-0RcsgJBmVU5NpAZygY4h91y9zq5ii3eW1zGWyOTI7qA=' 'sha256-a19XRy32mXEnJ0CgL0U+cNie2mFUUJMAVLiCEH9M9FM='; style-src 'sha256-uTdB5Q1IwtFLo3sj1oViXGJlcC3qRmHPfYs8Qh9HEQg='; worker-src blob:; font-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-99bWlLCgiIY861D+UAAo7khT/y+zWFadHtzt+98f7Is=' 'sha256-etW4yqWlq2rQT1yeI/dCJpPVNf+5lczL1Rgjf23yrY0=' 'sha256-MYZjz2EqoH5y+TYky0rZ8ulWqYzk0MAyFq6kjh/Af+8=' 'sha256-Jiqu+fvyT6TKWpmc2eDi89E/6GS/KUkcnzlR5Xneg/U=' 'sha256-0RcsgJBmVU5NpAZygY4h91y9zq5ii3eW1zGWyOTI7qA=' 'sha256-RlDRYxUdeaaip6d0P/lL4gIRGyAJqqWWpWWuVTo0oFk=' 'sha256-fTyPWdm44lFcke7lY+U4NzxQcoESGlVbTAUoNhNMR94='; style-src 'sha256-Seuo7vzfQx7kmE6Wjk9zrn0rMuniMk66Fdf2dAGp1u0='; worker-src blob:; font-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width">
 <title>반편성</title>
@@ -586,6 +586,8 @@ body, button, input, select, td, th { font-variant-numeric: tabular-nums; }
 /* 반 이름 줄 고정 */
 .stuck .grid-wrap { overflow: visible; }
 .stuck .grid thead th { position: sticky; top: calc(var(--lens) - 1px); z-index: 3; box-shadow: 0 1px 0 var(--line-hi), inset 1px 0 0 var(--line-hi); }
+/* 가상 학생으로 체험하는 중이라는 표시 */
+.demo-tag:not([hidden]) { padding: 4px 10px; border-radius: 999px; background: #fef3c7; color: #92400e; font-size: 13px; font-weight: 700; }
 </style>
 </head>
 <body>
@@ -1600,6 +1602,66 @@ body, button, input, select, td, th { font-variant-numeric: tabular-nums; }
   return { read };
 });
 </script>
+<script>/*
+ * 체험하기와 시험에 쓰는 가상 학생. 이름은 글자를 무작위로 조합한 것으로 실제 학생이 아니다.
+ */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.Demo = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+  /** split: 남학생 반·여학생 반을 따로 둔 학교. ratio: 남학생 비율 */
+  function sample({ n = 300, classes = 10, seed = 7, ratio = 0.51, split = 0 } = {}) {
+    let a = seed;
+    const rnd = () => { a = (a * 48271) % 2147483647; return a / 2147483647; };
+    const pick = (x) => x[Math.floor(rnd() * x.length)];
+    const students = Array.from({ length: n }, (_, i) => {
+      const normal = Math.sqrt(-2 * Math.log(rnd())) * Math.cos(2 * Math.PI * rnd());
+      return {
+        name: pick([...'김이박최정강조윤장임']) + pick([...'가나다라마하서도지유']) + pick([...'온빈결솔담율찬별린준']),
+        gender: rnd() < ratio ? 'M' : 'F',
+        score: i % 100 === 99 ? null : Math.round(9 * Math.max(5, Math.min(100, 68 + 17 * normal))),   // 아홉 과목 총점
+        grade: 2, prevGrade: 1, prevClass: (i % classes) + 1, prevNumber: Math.floor(i / classes) + 1, note: i % 60 === 7 ? '전입 예정' : '',
+      };
+    });
+    // 나이스처럼 성별로 나눠 성적순으로 반을 오가며 배정한다
+    for (const g of ['M', 'F']) {
+      const from = split && g === 'F' ? split : 0, count = !split ? classes : g === 'M' ? split : classes - split;
+      students.filter((s) => s.gender === g).sort((x, y) => (y.score ?? -1) - (x.score ?? -1)).forEach((s, i) => {
+        const at = i % (count * 2), c = at < count ? at : count * 2 - 1 - at;
+        s.classNo = from + (g === 'M' || split ? c : count - 1 - c) + 1;
+      });
+    }
+    for (let c = 1; c <= classes; c++) students.filter((s) => s.classNo === c).sort((x, y) => x.name.localeCompare(y.name, 'ko')).forEach((s, i) => { s.number = i + 1; s.id = `${c}-${i + 1}`; });
+    students.sort((x, y) => x.classNo - y.classNo || x.number - y.number);
+    return students;
+  }
+  const S = '강권김류박서송신안오윤이임장정조최한홍황', A = '가나다라마바서수시아예유은재주지태하현혜', B = '결경담린빈별솔아온우윤율은원진찬현호';
+  /** sizes: [[출신초, 인원]]. 쌍둥이 두 쌍(성과 생년월일이 같음)과 동명이인을 넣는다. 실제 양식처럼 쌍둥이·특수교육대상 표시는 없다. */
+  function sampleNew({ sizes = [['가온초', 78], ['나래초', 46], ['다솜초', 24], ['라온초', 9], ['마루초', 3], ['바다초', 2], ['새봄초', 1]], seed = 1 } = {}) {
+    let a = seed;
+    const rnd = () => { a = (a * 48271) % 2147483647; return a / 2147483647; }, any = (t) => t[Math.floor(rnd() * t.length)];
+    const rows = [];
+    for (const [school, n] of sizes) for (let i = 0; i < n; i++) {
+      rows.push({ school, class: Math.floor(i / 26) + 1, number: i % 26 + 1, name: any(S) + any(A) + any(B), gender: rnd() < 0.52 ? '남' : '여',
+        birth: `2014.${String(1 + Math.floor(rnd() * 12)).padStart(2, '0')}.${String(1 + Math.floor(rnd() * 28)).padStart(2, '0')}` });
+    }
+    if (rows.length > 110) {
+      for (const [x, y] of [[3, 30], [81, 100]]) { rows[y].name = rows[x].name[0] + any(A) + any(B); rows[y].birth = rows[x].birth; }
+      rows[40].name = rows[15].name; rows[95].name = rows[20].name; // 같은 출신초의 동명이인, 다른 출신초의 동명이인
+    }
+    return rows;
+  }
+  /** 체험할 명단. 엑셀에서 읽은 것과 같은 모양이라 올리기와 똑같은 과정을 거친다. */
+  function sheets(isNew) {
+    if (isNew) return [{ name: '신입생', rows: [['출신초', '반', '번호', '성명', '생년월일', '성별'], ...sampleNew().map((r) => [r.school, String(r.class), String(r.number), r.name, r.birth, r.gender])] }];
+    const text = (v) => (v === null ? '' : String(v));
+    return [{ name: '가배정', rows: [['학년', '반', '번호', '성명', '성별', '기준성적', '이전학적 학년', '이전학적 반', '이전학적 번호', '특이사항'],
+      ...sample({ n: 150, classes: 7 }).map((s) => [s.grade, s.classNo, s.number, s.name, s.gender === 'M' ? '남' : '여', s.score, s.prevGrade, s.prevClass, s.prevNumber, s.note].map(text))] }];
+  }
+  return { sample, sampleNew, sheets };
+});
+</script>
 <script>const ICONS = {"groups":"","list_alt":"","rule":"","view_module":"","folder_open":"","save":"","download":"","delete":"","edit":"","add":"","close":"","undo":"","push_pin":"","lock_open":"","upload":"","arrow_back":"","circle":"","badge":"","splitscreen":"","trending_up":"","trending_down":"","autorenew":"","swap_horiz":"","arrow_forward":"","play_arrow":"","tune":"","person_search":"","error":"","check_circle":"","bar_chart":"","lock":""};
 (function () {
   'use strict';
@@ -1610,6 +1672,7 @@ body, button, input, select, td, th { font-variant-numeric: tabular-nums; }
     tab: 'draft', students: [], rules: [], mode: 'keep', // keep: 가배정에서 필요한 학생만 옮긴다, fresh: 성적이 고르게 되도록 다시 배정한다
     wiz: { step: 0 }, result: null, fail: null, busy: false,
     pick: [], name: '', password: '', dirty: false,
+    demo: false, // 가상 학생으로 체험하는 중인지
   };
   let worker = null;
   let hold = 0, tick = 0; // 계산이 먼저 끝나도 진행 화면을 잠깐 보여 주는 데 쓴다
@@ -1681,6 +1744,7 @@ body, button, input, select, td, th { font-variant-numeric: tabular-nums; }
 
   function render() {
     $('save').hidden = !S.students.length;
+    $('demo').hidden = !S.demo;
     $('export').hidden = !S.result || S.busy;
     const tabs = [['draft', isNew() ? '명단 올리기' : '가배정 올리기', 'list_alt'], ['rules', '조건 정하기', 'rule'], ['result', isNew() ? '배정안 보기' : '수정안 보기', 'view_module'], ['swap', '조율하기', 'swap_horiz']];
     $('tabs').replaceChildren(...tabs.map(([key, title, icon], i) => {
@@ -1726,6 +1790,8 @@ body, button, input, select, td, th { font-variant-numeric: tabular-nums; }
     render();
     if (!r) return showBox('파일을 읽지 못했어요', [h('p', {}, why)]);
     if (r.errors.length) return showBox('파일에서 고칠 곳이 있어요', [diffList(r.errors, true)]);
+    // 체험하던 가상 학생의 조건과 배정은 새 명단으로 옮기지 않는다
+    if (S.demo) { S.demo = false; S.rules = []; S.result = null; S.mode = 'keep'; S.wiz = { step: 0 }; }
     if (!r.same || !r.same.length) return take(r.students);
     const twice = new Set(r.same.map((x) => x.id));
     showBox('똑같이 적힌 줄이 있어요', [
@@ -1733,13 +1799,18 @@ body, button, input, select, td, th { font-variant-numeric: tabular-nums; }
       diffList(r.same.map((x) => `${x.name}(${x.school}): ${x.sheet ? `${x.sheet} 시트 ` : ''}${x.rows.join(', ')}번째 줄`)),
     ], '모두 다른 학생으로 올리기', () => take(r.students), 'primary', ['겹친 줄은 빼고 올리기', () => take(r.students.filter((s) => !twice.has(s.id)))]);
   }
+  /** 엑셀 없이 가상 학생으로 써 본다. 첫 화면에서 아직 고르지 않았으면 진급으로 시작한다. */
+  function tryDemo() {
+    S.kind = S.kind || 'promote'; S.asked = true; S.demo = true;
+    take(Roster[isNew() ? 'parseNew' : 'parse'](Demo.sheets(isNew())).students);
+  }
   /** 읽은 학생으로 명단을 바꾼다. 정해 둔 조건이 있으면 새 명단으로 옮긴다. */
   function take(students) {
     const { rules, lost } = carryRules(students);
     const apply = () => {
       stopWork();
       S.students = isNew() && S.count ? ClassMaker.deal(students, S.count) : students; S.rules = rules; S.result = null; S.pick = [];
-      render(); toast(`학생 ${students.length}명을 올렸어요`);
+      render(); toast(`${S.demo ? '가상 ' : ''}학생 ${students.length}명을 올렸어요`);
     };
     if (!S.rules.length && !S.result) return apply();
     showBox('올린 파일을 바꿀까요?', [
@@ -1778,7 +1849,7 @@ body, button, input, select, td, th { font-variant-numeric: tabular-nums; }
   const homeBtn = () => btn('ghost', 'arrow_back', '처음으로', () => showBox('처음 화면으로 돌아갈까요?', [
     h('p', {}, `올린 명단${S.rules.length ? '과 정한 조건' : ''}${S.result ? `, ${isNew() ? '배정안' : '수정안'}` : ''}이 모두 지워져요. 남기려면 먼저 [작업 저장]을 눌러 주세요.`)], '처음으로', () => {
     stopWork();
-    Object.assign(S, { kind: null, count: null, asked: false, students: [], rules: [], mode: 'keep', wiz: { step: 0 }, result: null, name: '', password: '', dirty: false });
+    Object.assign(S, { demo: false, kind: null, count: null, asked: false, students: [], rules: [], mode: 'keep', wiz: { step: 0 }, result: null, name: '', password: '', dirty: false });
     show.marks.clear(); show.off.clear(); factOpen = undefined;
     go('draft');
   }, 'danger'), { id: 'home' });
@@ -1787,7 +1858,7 @@ body, button, input, select, td, th { font-variant-numeric: tabular-nums; }
     const choose = (v) => { S.kind = v; render(); document.querySelector('.wiz-opt.on').focus(); };
     return [h('div', { class: 'wiz kind' }, h('div', { class: 'wiz-q' }, '어떤 학생을 배정할까요?'),
       h('div', { class: 'wiz-list', role: 'radiogroup' }, Object.entries(KIND).map(([v, k]) => option(S.kind === v, k.icon, k.name, () => choose(v), k.desc))),
-      h('div', { class: 'wiz-foot' }, btn('primary', null, '다음', () => { S.asked = true; render(); }, { class: 'btn btn-primary wiz-btn grow', disabled: !S.kind })))];
+      h('div', { class: 'wiz-foot' }, btn('line', 'play_arrow', '가상 학생으로 체험하기', tryDemo, { id: 'try', class: 'btn btn-line wiz-btn' }), btn('primary', null, '다음', () => { S.asked = true; render(); }, { class: 'btn btn-primary wiz-btn grow', disabled: !S.kind })))];
   }
   function viewDraft() {
     if (!S.students.length && !S.asked) return viewKind();
@@ -2654,7 +2725,7 @@ body, button, input, select, td, th { font-variant-numeric: tabular-nums; }
   function saveWork() {
     askPassword('작업 저장', true, async (password, name) => {
       try {
-        const sealed = await Vault.seal({ name, kind: S.kind, count: S.count, students: S.students, rules: S.rules, mode: S.mode, wizDone: !S.wiz, result: S.result }, password);
+        const sealed = await Vault.seal({ name, kind: S.kind, count: S.count, students: S.students, rules: S.rules, mode: S.mode, wizDone: !S.wiz, result: S.result, demo: S.demo }, password);
         download(`${name}.반편성`, sealed, 'application/octet-stream');
         S.name = name; S.password = password; S.dirty = false;
         return null;
@@ -2678,17 +2749,17 @@ body, button, input, select, td, th { font-variant-numeric: tabular-nums; }
       if (!d.students) return '나이스 파일을 올리는 방식으로 바뀌기 전에 저장한 파일이라 열 수 없어요.';
       if (d.kind === 'new' && d.result && d.result.basis) { const b = JSON.parse(d.result.basis); if (b.length < 3) d.result.basis = JSON.stringify([...b, d.count]); } // 반 수를 함께 적기 전에 저장한 작업
       stopWork();
-      Object.assign(S, { name: d.name || '', kind: d.kind || 'promote', count: d.count || null, asked: true, students: d.students, rules: modernRules(d.rules), mode: d.mode || 'keep', wiz: d.wizDone ? null : { step: 0 }, result: d.result, password, dirty: false }); show.marks.clear(); show.off.clear(); factOpen = undefined;
+      Object.assign(S, { demo: !!d.demo, name: d.name || '', kind: d.kind || 'promote', count: d.count || null, asked: true, students: d.students, rules: modernRules(d.rules), mode: d.mode || 'keep', wiz: d.wizDone ? null : { step: 0 }, result: d.result, password, dirty: false }); show.marks.clear(); show.off.clear(); factOpen = undefined;
       go(S.result ? 'result' : 'rules');
       return null;
     });
   }
 
-  window.addEventListener('beforeunload', (e) => { if (S.dirty) e.preventDefault(); });
+  window.addEventListener('beforeunload', (e) => { if (S.dirty && !S.demo) e.preventDefault(); });
   const filePick = h('input', { type: 'file', onchange: () => openWork(filePick) });
   $('file').append(btn('line', 'folder_open', '작업 열기', () => filePick.click()), btn('line', 'save', '작업 저장', saveWork, { id: 'save' }),
     btn('primary', 'download', '엑셀 내려받기', openExport, { id: 'export' }));
-  $('mark').append(ico('groups'), h('h1', { class: 'title' }, '반편성'));
+  $('mark').append(ico('groups'), h('h1', { class: 'title' }, '반편성'), h('span', { class: 'demo-tag', id: 'demo', hidden: true }, '가상 학생으로 체험 중'));
   render();
 })();
 </script>

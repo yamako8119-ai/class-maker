@@ -7,6 +7,7 @@
     tab: 'draft', students: [], rules: [], mode: 'keep', // keep: 가배정에서 필요한 학생만 옮긴다, fresh: 성적이 고르게 되도록 다시 배정한다
     wiz: { step: 0 }, result: null, fail: null, busy: false,
     pick: [], name: '', password: '', dirty: false,
+    demo: false, // 가상 학생으로 체험하는 중인지
   };
   let worker = null;
   let hold = 0, tick = 0; // 계산이 먼저 끝나도 진행 화면을 잠깐 보여 주는 데 쓴다
@@ -78,6 +79,7 @@
 
   function render() {
     $('save').hidden = !S.students.length;
+    $('demo').hidden = !S.demo;
     $('export').hidden = !S.result || S.busy;
     const tabs = [['draft', isNew() ? '명단 올리기' : '가배정 올리기', 'list_alt'], ['rules', '조건 정하기', 'rule'], ['result', isNew() ? '배정안 보기' : '수정안 보기', 'view_module'], ['swap', '조율하기', 'swap_horiz']];
     $('tabs').replaceChildren(...tabs.map(([key, title, icon], i) => {
@@ -123,6 +125,8 @@
     render();
     if (!r) return showBox('파일을 읽지 못했어요', [h('p', {}, why)]);
     if (r.errors.length) return showBox('파일에서 고칠 곳이 있어요', [diffList(r.errors, true)]);
+    // 체험하던 가상 학생의 조건과 배정은 새 명단으로 옮기지 않는다
+    if (S.demo) { S.demo = false; S.rules = []; S.result = null; S.mode = 'keep'; S.wiz = { step: 0 }; }
     if (!r.same || !r.same.length) return take(r.students);
     const twice = new Set(r.same.map((x) => x.id));
     showBox('똑같이 적힌 줄이 있어요', [
@@ -130,13 +134,18 @@
       diffList(r.same.map((x) => `${x.name}(${x.school}): ${x.sheet ? `${x.sheet} 시트 ` : ''}${x.rows.join(', ')}번째 줄`)),
     ], '모두 다른 학생으로 올리기', () => take(r.students), 'primary', ['겹친 줄은 빼고 올리기', () => take(r.students.filter((s) => !twice.has(s.id)))]);
   }
+  /** 엑셀 없이 가상 학생으로 써 본다. 첫 화면에서 아직 고르지 않았으면 진급으로 시작한다. */
+  function tryDemo() {
+    S.kind = S.kind || 'promote'; S.asked = true; S.demo = true;
+    take(Roster[isNew() ? 'parseNew' : 'parse'](Demo.sheets(isNew())).students);
+  }
   /** 읽은 학생으로 명단을 바꾼다. 정해 둔 조건이 있으면 새 명단으로 옮긴다. */
   function take(students) {
     const { rules, lost } = carryRules(students);
     const apply = () => {
       stopWork();
       S.students = isNew() && S.count ? ClassMaker.deal(students, S.count) : students; S.rules = rules; S.result = null; S.pick = [];
-      render(); toast(`학생 ${students.length}명을 올렸어요`);
+      render(); toast(`${S.demo ? '가상 ' : ''}학생 ${students.length}명을 올렸어요`);
     };
     if (!S.rules.length && !S.result) return apply();
     showBox('올린 파일을 바꿀까요?', [
@@ -175,7 +184,7 @@
   const homeBtn = () => btn('ghost', 'arrow_back', '처음으로', () => showBox('처음 화면으로 돌아갈까요?', [
     h('p', {}, `올린 명단${S.rules.length ? '과 정한 조건' : ''}${S.result ? `, ${isNew() ? '배정안' : '수정안'}` : ''}이 모두 지워져요. 남기려면 먼저 [작업 저장]을 눌러 주세요.`)], '처음으로', () => {
     stopWork();
-    Object.assign(S, { kind: null, count: null, asked: false, students: [], rules: [], mode: 'keep', wiz: { step: 0 }, result: null, name: '', password: '', dirty: false });
+    Object.assign(S, { demo: false, kind: null, count: null, asked: false, students: [], rules: [], mode: 'keep', wiz: { step: 0 }, result: null, name: '', password: '', dirty: false });
     show.marks.clear(); show.off.clear(); factOpen = undefined;
     go('draft');
   }, 'danger'), { id: 'home' });
@@ -184,7 +193,7 @@
     const choose = (v) => { S.kind = v; render(); document.querySelector('.wiz-opt.on').focus(); };
     return [h('div', { class: 'wiz kind' }, h('div', { class: 'wiz-q' }, '어떤 학생을 배정할까요?'),
       h('div', { class: 'wiz-list', role: 'radiogroup' }, Object.entries(KIND).map(([v, k]) => option(S.kind === v, k.icon, k.name, () => choose(v), k.desc))),
-      h('div', { class: 'wiz-foot' }, btn('primary', null, '다음', () => { S.asked = true; render(); }, { class: 'btn btn-primary wiz-btn grow', disabled: !S.kind })))];
+      h('div', { class: 'wiz-foot' }, btn('line', 'play_arrow', '가상 학생으로 체험하기', tryDemo, { id: 'try', class: 'btn btn-line wiz-btn' }), btn('primary', null, '다음', () => { S.asked = true; render(); }, { class: 'btn btn-primary wiz-btn grow', disabled: !S.kind })))];
   }
   function viewDraft() {
     if (!S.students.length && !S.asked) return viewKind();
@@ -1051,7 +1060,7 @@
   function saveWork() {
     askPassword('작업 저장', true, async (password, name) => {
       try {
-        const sealed = await Vault.seal({ name, kind: S.kind, count: S.count, students: S.students, rules: S.rules, mode: S.mode, wizDone: !S.wiz, result: S.result }, password);
+        const sealed = await Vault.seal({ name, kind: S.kind, count: S.count, students: S.students, rules: S.rules, mode: S.mode, wizDone: !S.wiz, result: S.result, demo: S.demo }, password);
         download(`${name}.반편성`, sealed, 'application/octet-stream');
         S.name = name; S.password = password; S.dirty = false;
         return null;
@@ -1075,16 +1084,16 @@
       if (!d.students) return '나이스 파일을 올리는 방식으로 바뀌기 전에 저장한 파일이라 열 수 없어요.';
       if (d.kind === 'new' && d.result && d.result.basis) { const b = JSON.parse(d.result.basis); if (b.length < 3) d.result.basis = JSON.stringify([...b, d.count]); } // 반 수를 함께 적기 전에 저장한 작업
       stopWork();
-      Object.assign(S, { name: d.name || '', kind: d.kind || 'promote', count: d.count || null, asked: true, students: d.students, rules: modernRules(d.rules), mode: d.mode || 'keep', wiz: d.wizDone ? null : { step: 0 }, result: d.result, password, dirty: false }); show.marks.clear(); show.off.clear(); factOpen = undefined;
+      Object.assign(S, { demo: !!d.demo, name: d.name || '', kind: d.kind || 'promote', count: d.count || null, asked: true, students: d.students, rules: modernRules(d.rules), mode: d.mode || 'keep', wiz: d.wizDone ? null : { step: 0 }, result: d.result, password, dirty: false }); show.marks.clear(); show.off.clear(); factOpen = undefined;
       go(S.result ? 'result' : 'rules');
       return null;
     });
   }
 
-  window.addEventListener('beforeunload', (e) => { if (S.dirty) e.preventDefault(); });
+  window.addEventListener('beforeunload', (e) => { if (S.dirty && !S.demo) e.preventDefault(); });
   const filePick = h('input', { type: 'file', onchange: () => openWork(filePick) });
   $('file').append(btn('line', 'folder_open', '작업 열기', () => filePick.click()), btn('line', 'save', '작업 저장', saveWork, { id: 'save' }),
     btn('primary', 'download', '엑셀 내려받기', openExport, { id: 'export' }));
-  $('mark').append(ico('groups'), h('h1', { class: 'title' }, '반편성'));
+  $('mark').append(ico('groups'), h('h1', { class: 'title' }, '반편성'), h('span', { class: 'demo-tag', id: 'demo', hidden: true }, '가상 학생으로 체험 중'));
   render();
 })();

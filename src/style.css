@@ -575,3 +575,5 @@ body, button, input, select, td, th { font-variant-numeric: tabular-nums; }
 /* 반 이름 줄 고정 */
 .stuck .grid-wrap { overflow: visible; }
 .stuck .grid thead th { position: sticky; top: calc(var(--lens) - 1px); z-index: 3; box-shadow: 0 1px 0 var(--line-hi), inset 1px 0 0 var(--line-hi); }
+/* 가상 학생으로 체험하는 중이라는 표시 */
+.demo-tag:not([hidden]) { padding: 4px 10px; border-radius: 999px; background: #fef3c7; color: #92400e; font-size: 13px; font-weight: 700; }
