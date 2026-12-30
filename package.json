@@ -1,0 +1,12 @@
+{
+  "name": "class-maker",
+  "version": "1.0.0",
+  "private": true,
+  "description": "중학교 반편성 (인터넷 없이 브라우저에서 여는 HTML 파일 하나)",
+  "scripts": {
+    "test": "node --test",
+    "build": "node tools/build.js",
+    "demo": "node tools/demo.js",
+    "manual": "node tools/manual.js"
+  }
+}

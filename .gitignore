@@ -1,0 +1,5 @@
+*.xls
+*.xlsx
+*.반편성
+!sample/가상 신입생 명단.xlsx
+node_modules/
