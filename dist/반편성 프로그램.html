@@ -3,7 +3,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-99bWlLCgiIY861D+UAAo7khT/y+zWFadHtzt+98f7Is=' 'sha256-etW4yqWlq2rQT1yeI/dCJpPVNf+5lczL1Rgjf23yrY0=' 'sha256-MYZjz2EqoH5y+TYky0rZ8ulWqYzk0MAyFq6kjh/Af+8=' 'sha256-Jiqu+fvyT6TKWpmc2eDi89E/6GS/KUkcnzlR5Xneg/U=' 'sha256-0RcsgJBmVU5NpAZygY4h91y9zq5ii3eW1zGWyOTI7qA=' 'sha256-RlDRYxUdeaaip6d0P/lL4gIRGyAJqqWWpWWuVTo0oFk=' 'sha256-lRrXC9V+8P8lmsNyRaxRxjt717G792CyWrYmzDSkJyo='; style-src 'sha256-V9y0zNNfeE+dx1ozz8baL33gU2VPVCIpy6sZdpWIIKk='; worker-src blob:; font-src data:; media-src 'self'; img-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-99bWlLCgiIY861D+UAAo7khT/y+zWFadHtzt+98f7Is=' 'sha256-etW4yqWlq2rQT1yeI/dCJpPVNf+5lczL1Rgjf23yrY0=' 'sha256-MYZjz2EqoH5y+TYky0rZ8ulWqYzk0MAyFq6kjh/Af+8=' 'sha256-Jiqu+fvyT6TKWpmc2eDi89E/6GS/KUkcnzlR5Xneg/U=' 'sha256-0RcsgJBmVU5NpAZygY4h91y9zq5ii3eW1zGWyOTI7qA=' 'sha256-RlDRYxUdeaaip6d0P/lL4gIRGyAJqqWWpWWuVTo0oFk=' 'sha256-lRrXC9V+8P8lmsNyRaxRxjt717G792CyWrYmzDSkJyo='; style-src 'sha256-wYGvvJ+TIQPu/Z2m3SVIZQvf34zlFGGXUg2NzVkiKgY='; worker-src blob:; font-src data:; media-src 'self'; img-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width">
 <title>반편성</title>
@@ -594,6 +594,28 @@ dialog.guide { width: min(960px, calc(100vw - 24px)); max-width: none; max-heigh
 .guide ol { margin: 8px 0; padding-left: 22px; line-height: 1.7; }
 .guide summary { cursor: pointer; }
 @media (max-width: 720px) { .wiz-foot { flex-wrap: wrap; } }
+/* 휴대폰 너비: 메뉴를 위로 올리고, 학생 고르는 창은 위아래로 쌓는다 */
+@media (max-width: 720px) {
+  body { padding: 10px; }
+  .header-bar { flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+  .title, .demo-tag { white-space: nowrap; }
+  .header-bar .btn { padding: 6px 10px; font-size: 12.5px; white-space: nowrap; }
+  #main { flex-direction: column; gap: 8px; }
+  .tabs { flex-direction: row; padding: 5px; overflow: visible; }
+  .tab-btn { flex: 1; justify-content: center; padding: 8px; }
+  .tab-btn .ico.end { margin-left: 0; }
+  .card h3 { white-space: nowrap; }
+  .row > h3.grow { flex: 1 0 100%; }
+  .wiz { margin-top: 14px; padding: 0 2px; }
+  .wiz-q { font-size: 21px; word-break: keep-all; }
+  .wiz-opt { word-break: keep-all; }
+  dialog.picker { width: calc(100vw - 16px); max-height: calc(100dvh - 16px); padding: 14px; overflow: auto; }
+  .pk-wrap { flex-direction: column; height: auto; gap: 14px; }
+  .pk-pick, .pk-side { flex: none; }
+  .pk-top .pk-head { white-space: nowrap; }
+  dialog.picker .pk-q { width: 170px; }
+  .pk-list { flex: none; height: 200px; }
+}
 </style>
 </head>
 <body>
