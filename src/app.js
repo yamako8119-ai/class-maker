@@ -188,12 +188,25 @@
     show.marks.clear(); show.off.clear(); factOpen = undefined;
     go('draft');
   }, 'danger'), { id: 'home' });
+  // 영상은 웹 주소로 열었을 때만 곁에 있다. 내려받은 파일 하나로 쓸 때는 버튼을 두지 않는다
+  const VIDEO = location.protocol.startsWith('http') ? 'guide/usage.mp4' : null;
+  const VIDEO_STEPS = ['[가상 학생으로 체험하기]를 눌러요. 실제로 쓸 때는 나이스 가배정 엑셀을 올려요', '[조건 정하기]를 눌러요', '배정 방식을 고르고 [다음]을 눌러요', '분리할 두 학생을 고른 뒤, 표에서 두 학생이 만나는 칸을 누르고 [저장]을 눌러요', '특수교육대상학생을 고르고 [저장]을 눌러요', '같은 반에 둘 학생을 고르고 [묶음 만들기]와 [저장]을 눌러요', '고르게 배정할 학생을 고르고 [저장]을 눌러요', '흩어 놓을 학생을 고르고 [무리 만들기]와 [저장]을 눌러요. 해당하는 학생이 없는 질문에는 [없어요]를 골라요', '[조건대로 학생 옮기기]를 눌러요', '[조건]을 눌러 모두 지켰는지 확인해요', '[성적순]을 눌러 반마다 고르게 나뉘었는지 확인해요', '[엑셀 내려받기]를 눌러 결과를 받아요'];
+  function openGuide() {
+    const error = h('div', { class: 'err', role: 'alert', hidden: true }, '영상을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.');
+    const video = h('video', { controls: true, playsInline: true, preload: 'none', poster: 'guide/usage-poster.jpg', src: VIDEO, onerror: () => { error.hidden = false; } });
+    const box = h('dialog', { class: 'guide', 'aria-label': '사용법 영상', onclose: () => { video.pause(); box.remove(); } }, h('h3', {}, '사용법 영상'), video, error,
+      h('details', {}, h('summary', {}, '글로 보기'), h('ol', {}, VIDEO_STEPS.map((t) => h('li', {}, t)))),
+      h('div', { class: 'row end' }, btn('ghost', null, '닫기', () => box.close())));
+    document.body.append(box);
+    box.showModal();
+    video.play().catch(() => {}); // 자동 재생이 막히면 재생 버튼을 누르면 된다
+  }
   /** 첫 화면: 어떤 학생을 배정할지 고른다. */
   function viewKind() {
     const choose = (v) => { S.kind = v; render(); document.querySelector('.wiz-opt.on').focus(); };
     return [h('div', { class: 'wiz kind' }, h('div', { class: 'wiz-q' }, '어떤 학생을 배정할까요?'),
       h('div', { class: 'wiz-list', role: 'radiogroup' }, Object.entries(KIND).map(([v, k]) => option(S.kind === v, k.icon, k.name, () => choose(v), k.desc))),
-      h('div', { class: 'wiz-foot' }, btn('line', 'play_arrow', '가상 학생으로 체험하기', tryDemo, { id: 'try', class: 'btn btn-line wiz-btn' }), btn('primary', null, '다음', () => { S.asked = true; render(); }, { class: 'btn btn-primary wiz-btn grow', disabled: !S.kind })))];
+      h('div', { class: 'wiz-foot' }, VIDEO && btn('ghost', null, '사용법 영상', openGuide, { id: 'guide-open', class: 'btn btn-ghost wiz-btn' }), btn('line', 'play_arrow', '가상 학생으로 체험하기', tryDemo, { id: 'try', class: 'btn btn-line wiz-btn' }), btn('primary', null, '다음', () => { S.asked = true; render(); }, { class: 'btn btn-primary wiz-btn grow', disabled: !S.kind })))];
   }
   function viewDraft() {
     if (!S.students.length && !S.asked) return viewKind();

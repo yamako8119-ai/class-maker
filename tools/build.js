@@ -12,10 +12,10 @@ const css = font('Pretendard', 'pretendard.woff2') + font('Icons', 'icons.woff2'
 function page() {
   const scripts = [engine, roster, vault, xlsx, xlsxRead, demo, app];
 for (const js of scripts) if (/<\/script|<!--/i.test(js)) throw new Error('스크립트 안에 HTML 태그로 읽힐 글자가 있습니다.');
-// 허용하는 것은 이 파일 안의 스크립트·스타일과 계산용 Worker뿐이다
+// 허용하는 것은 이 파일 안의 스크립트·스타일, 계산용 Worker, 같은 주소에 있는 사용법 영상뿐이다
 const csp = [
   "default-src 'none'", `script-src ${scripts.map(hash).join(' ')}`, `style-src ${hash(css)}`,
-  'worker-src blob:', 'font-src data:', "connect-src 'none'", "form-action 'none'", "base-uri 'none'",
+  'worker-src blob:', 'font-src data:', "media-src 'self'", "img-src 'self'", "connect-src 'none'", "form-action 'none'", "base-uri 'none'",
 ].join('; ');
 return `<!DOCTYPE html>
 <!-- 글꼴 Pretendard: Copyright (c) 2021, Kil Hyung-jin, SIL Open Font License 1.1 (https://openfontlicense.org) / 아이콘 Material Symbols: Google, Apache License 2.0 (https://www.apache.org/licenses/LICENSE-2.0) -->

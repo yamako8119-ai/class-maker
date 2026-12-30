@@ -577,3 +577,9 @@ body, button, input, select, td, th { font-variant-numeric: tabular-nums; }
 .stuck .grid thead th { position: sticky; top: calc(var(--lens) - 1px); z-index: 3; box-shadow: 0 1px 0 var(--line-hi), inset 1px 0 0 var(--line-hi); }
 /* 가상 학생으로 체험하는 중이라는 표시 */
 .demo-tag:not([hidden]) { padding: 4px 10px; border-radius: 999px; background: #fef3c7; color: #92400e; font-size: 13px; font-weight: 700; }
+/* 사용법 영상 창 */
+dialog.guide { width: min(960px, calc(100vw - 24px)); max-width: none; max-height: calc(100dvh - 24px); overflow: auto; }
+.guide video { display: block; width: 100%; aspect-ratio: 16 / 9; margin: 12px 0; border-radius: 8px; background: #101b35; }
+.guide ol { margin: 8px 0; padding-left: 22px; line-height: 1.7; }
+.guide summary { cursor: pointer; }
+@media (max-width: 720px) { .wiz-foot { flex-wrap: wrap; } }
